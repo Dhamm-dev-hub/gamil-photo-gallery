@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<title>Gmail Manager Pro</title>
+<style>
+:root{--bg:#f4f7f8;--panel:#fff;--ink:#17252b;--muted:#6b7c83;--brand:#0f766e;--line:#e4eaec;--soft:#e8f5f3;--danger:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;background:var(--brand);color:white;font-weight:650}
+button:disabled{opacity:.55;cursor:not-allowed}.outline{background:white;color:var(--brand);border:1px solid var(--line)}.danger{background:#fff1f0;color:var(--danger)}
+header{height:64px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:5}
+.logo{font-weight:850;font-size:19px;letter-spacing:-.5px}.logo span{color:var(--brand)}.wrap{max-width:1100px;margin:auto;padding:22px}
+.login{max-width:440px;margin:7vh auto;background:#fff;border:1px solid var(--line);border-radius:24px;padding:28px;box-shadow:0 12px 40px #19333a0d}
+.mark{width:58px;height:58px;border-radius:18px;background:var(--soft);display:grid;place-items:center;font-size:29px;margin-bottom:18px}
+h1{font-size:26px;margin:0 0 8px}p{color:var(--muted);line-height:1.55}.hint{font-size:12px;color:var(--muted);margin-top:18px}
+.google{background:#fff;color:#263238;border:1px solid #d6dfe2;width:100%;display:flex;justify-content:center;align-items:center;gap:10px;padding:13px}
+.google b{font-size:18px;color:#4285f4}.hidden{display:none!important}
+.appgrid{display:grid;grid-template-columns:220px 1fr;gap:18px}.side,.main{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;min-width:0}
+.account{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--line);margin-bottom:10px}.avatar{width:36px;height:36px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--brand);font-weight:800;overflow:hidden}.account small{display:block;color:var(--muted);max-width:145px;overflow:hidden;text-overflow:ellipsis}
+.nav{width:100%;text-align:left;background:transparent;color:#42545a;margin:3px 0;font-weight:600}.nav.active{background:var(--soft);color:var(--brand)}
+.toprow{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}.search{width:100%;max-width:430px;border:1px solid var(--line);border-radius:12px;padding:11px 13px;outline:none}
+.message{padding:13px 10px;border-bottom:1px solid var(--line);cursor:pointer;display:grid;grid-template-columns:minmax(90px,170px) 1fr auto;gap:12px;align-items:center}
+.message:hover{background:#f8fbfb}.sender{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.snippet{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.date{font-size:12px;color:var(--muted);white-space:nowrap}
+#reader{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:12px}.readerbody{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}.attach{display:inline-block;margin:5px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;color:var(--brand);text-decoration:none}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}.photo{border:1px solid var(--line);border-radius:14px;padding:8px}.photo img{width:100%;height:130px;object-fit:cover;border-radius:9px;background:#f1f4f5}.photo small{display:block;overflow-wrap:anywhere;color:var(--muted);margin-top:6px}
+.status{font-size:13px;color:var(--muted);margin:12px 0}.error{color:var(--danger)}.empty{text-align:center;padding:45px 15px;color:var(--muted)}
+@media(max-width:700px){.wrap{padding:12px}.appgrid{grid-template-columns:1fr}.side{display:flex;overflow:auto;gap:5px;padding:8px}.account{display:none}.nav{white-space:nowrap;width:auto;margin:0}.message{grid-template-columns:1fr auto;gap:4px}.message .snippet{grid-column:1/2}.message .date{grid-column:2;grid-row:1}.toprow{align-items:stretch;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="logo">GMAIL <span>MANAGER PRO</span></div><div id="headerRight"></div></header>
+<main class="wrap">
+<section id="loginView" class="login">
+  <div class="mark">✉️</div>
+  <h1>Gmail से शुरू करें</h1>
+  <p>अलग ऐप Signup की जरूरत नहीं। अपने Google अकाउंट से सुरक्षित रूप से Continue करें।</p>
+  <button class="google" id="googleBtn"><b>G</b> Continue with Google</button>
+  <div id="loginStatus" class="status" aria-live="polite">Google की सुरक्षित Sign-in विंडो खुलेगी। आपका Google Password इस ऐप को नहीं मिलेगा।</div>
+  <div class="hint">पहली बार Google अनुमति देगा तो यही Gmail आपकी ऐप पहचान बनेगा। Gmail डेटा केवल आपकी अनुमति के बाद पढ़ा जाएगा।</div>
+</section>
+<section id="appView" class="hidden">
+  <div class="appgrid">
+    <aside class="side">
+      <div class="account"><div class="avatar" id="avatar">G</div><div><strong id="userName">Account</strong><small id="userEmail"></small></div></div>
+      <button class="nav active" data-page="INBOX">📥 Inbox</button>
+      <button class="nav" data-page="SENT">📤 Sent</button>
+      <button class="nav" data-page="STARRED">⭐ Starred</button>
+      <button class="nav" data-page="ALL">📨 All Mail</button>
+      <button class="nav" data-page="PHOTOS">🖼️ Photos</button>
+      <button class="nav" data-page="ATTACHMENTS">📎 Attachments</button>
+    </aside>
+    <section class="main">
+      <div class="toprow"><div><h1 id="pageTitle" style="font-size:22px">Inbox</h1><div id="pageSub" class="status">आपके Gmail के संदेश</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="searchBox" class="search" placeholder="ईमेल खोजें…"><button id="searchBtn">Search</button><button class="outline" id="refreshBtn">↻</button></div></div>
+      <div id="content"><div class="empty">ईमेल लोड हो रहे हैं…</div></div>
+      <div id="reader" class="hidden"></div>
+      <div id="appStatus" class="status" aria-live="polite"></div>
+    </section>
+  </div>
+</section>
+</main>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+const CLIENT_ID = "308407452603-5q9kvdjnqn0021fr3s4kdm9l29bu8bti.apps.googleusercontent.com";
+const SCOPES = "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile";
+let tokenClient=null, accessToken=null, profile=null, currentPage="INBOX", messages=[], photoItems=[];
+const $=id=>document.getElementById(id);
+const labels={INBOX:"Inbox",SENT:"Sent",STARRED:"Starred",ALL:"All Mail",PHOTOS:"Photos",ATTACHMENTS:"Attachments"};
+function status(msg,error=false){$("appStatus").textContent=msg;$("appStatus").className="status"+(error?" error":"")}
+function loginStatus(msg,error=false){$("loginStatus").textContent=msg;$("loginStatus").className="status"+(error?" error":"")}
+function initGoogle(){
+  if(!window.google?.accounts?.oauth2){setTimeout(initGoogle,250);return}
+  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPES,include_granted_scopes:true,callback:async response=>{
+    if(response.error){loginStatus("Google Login पूरा नहीं हुआ: "+response.error,true);return}
+    accessToken=response.access_token;
+    try{await loadProfile();$("loginView").classList.add("hidden");$("appView").classList.remove("hidden");$("headerRight").innerHTML='<button class="outline" id="logoutBtn">Disconnect</button>';$("logoutBtn").onclick=disconnect;await openPage("INBOX")}
+    catch(e){loginStatus(e.message,true);$("loginView").classList.remove("hidden");$("appView").classList.add("hidden")}
+  }});
+}
+function signIn(){if(!tokenClient){loginStatus("Google Sign-in तैयार हो रहा है। कुछ सेकंड बाद फिर कोशिश करें।");return}loginStatus("Google की सुरक्षित Sign-in विंडो खुल रही है…");tokenClient.requestAccessToken({prompt:"select_account"})}
+async function api(path){const r=await fetch("https://gmail.googleapis.com/gmail/v1/users/me/"+path,{headers:{Authorization:"Bearer "+accessToken}});if(!r.ok){let t=await r.text();throw new Error("Gmail API error ("+r.status+"): "+t.slice(0,180))}return r.json()}
+async function loadProfile(){const r=await fetch("https://www.googleapis.com/oauth2/v2/userinfo",{headers:{Authorization:"Bearer "+accessToken}});if(!r.ok)throw new Error("Google profile नहीं पढ़ सका। दोबारा Login करें।");profile=await r.json();$("userName").textContent=profile.name||"Gmail User";$("userEmail").textContent=profile.email||"";$("avatar").textContent=(profile.name||profile.email||"G").charAt(0).toUpperCase()}
+function disconnect(){accessToken=null;profile=null;messages=[];photoItems=[];$("appView").classList.add("hidden");$("loginView").classList.remove("hidden");$("headerRight").innerHTML="";loginStatus("आपका अकाउंट इस ब्राउज़र से Disconnect हो गया।")}
+function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function decodeB64(s=""){try{let x=s.replace(/-/g,"+").replace(/_/g,"/");return decodeURIComponent(escape(atob(x)))}catch(e){try{return atob(s)}catch(_){return""}}}
+function headersOf(part){const h={};(part.headers||[]).forEach(x=>h[x.name.toLowerCase()]=x.value);return h}
+function walkParts(part,out=[]){if(!part)return out;if(part.parts)part.parts.forEach(p=>walkParts(p,out));if(part.body?.attachmentId||part.filename)out.push(part);if(part.mimeType==="text/plain"&&part.body?.data)out.text=decodeB64(part.body.data);return out}
+function getText(payload){let found="";function walk(p){if(!p)return;if(p.mimeType==="text/plain"&&p.body?.data&&!found)found=decodeB64(p.body.data);(p.parts||[]).forEach(walk)}walk(payload);if(!found&&payload?.body?.data)found=decodeB64(payload.body.data);return found}
+function getFiles(payload){const out=[];function walk(p){if(!p)return;if(p.filename||p.body?.attachmentId)out.push({filename:p.filename||"attachment",mimeType:p.mimeType||"application/octet-stream",attachmentId:p.body?.attachmentId,bodyData:p.body?.data,partId:p.partId});(p.parts||[]).forEach(walk)}walk(payload);return out}
+function shortDate(ms){if(!ms)return"";return new Date(Number(ms)).toLocaleDateString("en-IN",{day:"numeric",month:"short"})}
+async function openPage(page,query=null){
+ currentPage=page;document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ $("pageTitle").textContent=query?"Search results":labels[page];$("pageSub").textContent="";$("reader").classList.add("hidden");$("content").innerHTML='<div class="empty">लोड हो रहा है…</div>';status("Gmail से संदेश लाए जा रहे हैं…");
+ try{
+  let q=query||({INBOX:"in:inbox",SENT:"in:sent",STARRED:"is:starred",ALL:"-in:spam -in:trash"}[page]||"");
+  if(page==="PHOTOS")q=(q?q+" ":"")+"has:attachment {filename:jpg filename:jpeg filename:png filename:gif filename:webp}";
+  if(page==="ATTACHMENTS")q=(q?q+" ":"")+"has:attachment";
+  const data=await api("messages?maxResults=40"+(q?"&q="+encodeURIComponent(q):""));
+  const ids=data.messages||[];messages=await Promise.all(ids.map(x=>api("messages/"+x.id+"?format=full")));
+  if(page==="PHOTOS"||page==="ATTACHMENTS")await renderFiles(page);else renderMessages(messages);
+  status(messages.length+" ईमेल मिले।");
+ }catch(e){$("content").innerHTML='<div class="empty error">'+esc(e.message)+'</div>';status("लोड नहीं हो सका।",true)}
+}
+function renderMessages(items){
+ if(!items.length){$("content").innerHTML='<div class="empty">यहाँ अभी कोई ईमेल नहीं है।</div>';return}
+ $("content").innerHTML=items.map(m=>{const h=headersOf(m.payload),from=h.from||"Unknown sender",subject=h.subject||"(No subject)",snippet=m.snippet||"",date=shortDate(m.internalDate);return `<div class="message" data-id="${esc(m.id)}"><div class="sender">${esc(from)}</div><div><div><b>${esc(subject)}</b></div><div class="snippet">${esc(snippet)}</div></div><div class="date">${esc(date)}</div></div>`}).join("");
+ document.querySelectorAll(".message").forEach(el=>el.onclick=()=>showMessage(el.dataset.id));
+}
+async function showMessage(id){
+ const m=messages.find(x=>x.id===id);if(!m)return;const h=headersOf(m.payload),files=getFiles(m.payload);
+ $("reader").classList.remove("hidden");
+ $("reader").innerHTML=`<button class="outline" id="backBtn">← Back</button><h2>${esc(h.subject||"(No subject)")}</h2><p><b>From:</b> ${esc(h.from||"")}<br><b>To:</b> ${esc(h.to||"")}<br><b>Date:</b> ${esc(h.date||"")}</p><hr><div class="readerbody">${esc(getText(m.payload)||m.snippet||"इस ईमेल का plain-text भाग उपलब्ध नहीं है।")}</div><div id="messageFiles"></div>`;
+ $("backBtn").onclick=()=>$("reader").classList.add("hidden");
+ for(const f of files){const link=document.createElement("a");link.className="attach";link.href="#";link.textContent="📎 "+f.filename;link.onclick=async ev=>{ev.preventDefault();try{const blob=await attachmentBlob(m.id,f);const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=f.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(e){status(e.message,true)}};$("messageFiles").appendChild(link)}
+ $("reader").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function attachmentBlob(messageId,f){let data=f.bodyData;if(!data&&f.attachmentId){const a=await api("messages/"+messageId+"/attachments/"+f.attachmentId);data=a.data}const bin=atob((data||"").replace(/-/g,"+").replace(/_/g,"/"));const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new Blob([bytes],{type:f.mimeType})}
+async function renderFiles(page){
+ const entries=[];for(const m of messages){for(const f of getFiles(m.payload)){const isImage=(f.mimeType||"").startsWith("image/")||/\.(jpg|jpeg|png|gif|webp)$/i.test(f.filename);if(page==="PHOTOS"&&!isImage)continue;entries.push({m,f})}}
+ if(!entries.length){$("content").innerHTML='<div class="empty">कोई attachment नहीं मिला।</div>';return}
+ $("content").innerHTML=page==="PHOTOS"?'<div class="gallery" id="gallery"></div>':"";
+ if(page==="ATTACHMENTS"){$("content").innerHTML=entries.map(({m,f})=>`<div class="message" data-id="${esc(m.id)}"><div class="sender">${esc(f.filename)}</div><div class="snippet">${esc(headersOf(m.payload).subject||"Email attachment")}</div><div class="date">${esc(f.mimeType)}</div></div>`).join("");document.querySelectorAll(".message").forEach(el=>el.onclick=()=>showMessage(el.dataset.id));return}
+ for(const {m,f} of entries){const card=document.createElement("div");card.className="photo";const img=document.createElement("img");img.alt=f.filename;img.src="";const cap=document.createElement("small");cap.textContent=f.filename;card.append(img,cap);$("gallery").append(card);try{const blob=await attachmentBlob(m.id,f);img.src=URL.createObjectURL(blob)}catch(e){img.alt="Preview unavailable"}}
+}
+$("googleBtn").addEventListener("click",signIn);
+document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>openPage(b.dataset.page)));
+$("refreshBtn").onclick=()=>openPage(currentPage);
+$("searchBtn").onclick=()=>{const q=$("searchBox").value.trim();if(q)openPage("ALL",q)};
+$("searchBox").addEventListener("keydown",e=>{if(e.key==="Enter")$("searchBtn").click()});
+window.addEventListener("load",initGoogle);
+</script>
+</body>
+</html>
