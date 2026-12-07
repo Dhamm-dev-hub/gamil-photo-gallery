@@ -10,42 +10,55 @@
 *{box-sizing:border-box}
 body{
  margin:0;background:#f3f6fc;color:#202124;
- font-family:Arial,sans-serif
+ font-family:Arial,sans-serif;
 }
 header{
  background:white;padding:18px;
  display:flex;justify-content:space-between;
- align-items:center;box-shadow:0 2px 8px #ddd
+ align-items:center;box-shadow:0 2px 8px #ddd;
 }
 h2{margin:0;color:#4285f4}
 main{max-width:950px;margin:25px auto;padding:15px}
 .panel{
  background:white;padding:25px;border-radius:16px;
- text-align:center;box-shadow:0 2px 12px #ddd
+ text-align:center;box-shadow:0 2px 12px #ddd;
 }
 button{
  border:0;background:#4285f4;color:white;
  padding:13px 22px;border-radius:25px;
- font-size:15px;cursor:pointer;margin:5px
+ font-size:15px;cursor:pointer;margin:5px;
 }
-button:disabled{opacity:.5}
-#status{margin:18px;color:#555;overflow-wrap:anywhere}
+button:disabled{opacity:.45;cursor:not-allowed}
+#status{
+ margin:18px;color:#555;overflow-wrap:anywhere;
+ line-height:1.5;
+}
 .grid{
  display:grid;grid-template-columns:repeat(3,1fr);
- gap:12px;margin-top:20px
+ gap:12px;margin-top:20px;
 }
 .photo{
- background:white;padding:8px;border-radius:12px;
- box-shadow:0 2px 8px #ddd;min-width:0
+ background:white;padding:9px;border-radius:12px;
+ box-shadow:0 2px 8px #ddd;min-width:0;
 }
 .photo img{
  width:100%;aspect-ratio:1;object-fit:cover;
- border-radius:8px;display:block
+ border-radius:8px;display:block;
 }
 .photo p{font-size:12px;overflow-wrap:anywhere}
-.photo a{color:#4285f4;text-decoration:none;font-size:13px}
+.photo a{
+ display:inline-block;color:#4285f4;
+ text-decoration:none;font-size:13px;padding:5px;
+}
+.empty{
+ grid-column:1/-1;text-align:center;
+ padding:30px;background:white;border-radius:12px;
+ color:#666;
+}
 @media(max-width:550px){
  .grid{grid-template-columns:repeat(2,1fr)}
+ header{padding:14px}
+ h2{font-size:20px}
 }
 </style>
 </head>
@@ -61,42 +74,47 @@ button:disabled{opacity:.5}
 
 <div class="panel">
 <h3>Welcome to Gmail Photo Gallery</h3>
-<p>Find photo attachments from your Gmail.</p>
+<p>Connect your Gmail account to find photo attachments.</p>
 
 <button id="connect">Connect Gmail</button>
 <button id="refresh" disabled>Refresh Photos</button>
 <button id="logout" disabled>Disconnect</button>
 
-<p id="status">Gmail not connected</p>
+<p id="status">Ready to connect Gmail.</p>
 </div>
 
-<div id="gallery" class="grid"></div>
+<div class="grid" id="gallery">
+<div class="empty">Your photos will appear here.</div>
+</div>
 
 </main>
 
-<!-- Google Identity Services -->
-<script
- src="https://accounts.google.com/gsi/client"
- onload="googleLoaded()"
- onerror="showError('Google login library could not load. Check internet.')">
-</script>
-
 <script>
+/* =========================
+   GOOGLE CONFIGURATION
+========================= */
+
 const CLIENT_ID =
 "308407452603-s54hk1kg7i9dri9cvq2j1k78bd56m7pu.apps.googleusercontent.com";
 
 const SCOPE =
 "https://www.googleapis.com/auth/gmail.readonly";
 
-let tokenClient = null;
 let accessToken = null;
+let tokenClient = null;
+let googleReady = false;
+let loadingLibrary = null;
 let photoURLs = [];
 
-const statusBox = document.getElementById("status");
 const connectBtn = document.getElementById("connect");
 const refreshBtn = document.getElementById("refresh");
 const logoutBtn = document.getElementById("logout");
+const statusBox = document.getElementById("status");
 const gallery = document.getElementById("gallery");
+
+/* =========================
+   STATUS
+========================= */
 
 function setStatus(message){
  statusBox.textContent = message;
@@ -106,73 +124,146 @@ function showError(message){
  setStatus("Error: " + message);
 }
 
-function googleLoaded(){
- if(!window.google || !google.accounts){
-  showError("Google services unavailable.");
-  return;
+/* =========================
+   LOAD GOOGLE LIBRARY
+========================= */
+
+function loadGoogleLibrary(){
+
+ if(googleReady && window.google?.accounts?.oauth2){
+  return Promise.resolve();
  }
 
- tokenClient = google.accounts.oauth2.initTokenClient({
-  client_id: CLIENT_ID,
-  scope: SCOPE,
+ if(loadingLibrary) return loadingLibrary;
 
-  callback: async (response) => {
-   if(response.error){
-    showError(response.error);
-    return;
+ loadingLibrary = new Promise((resolve,reject)=>{
+
+  let script = document.querySelector(
+   'script[data-google-library="true"]'
+  );
+
+  if(!script){
+   script = document.createElement("script");
+   script.src = "https://accounts.google.com/gsi/client";
+   script.async = true;
+   script.defer = true;
+   script.dataset.googleLibrary = "true";
+   document.head.appendChild(script);
+  }
+
+  script.onload = ()=>{
+   if(window.google?.accounts?.oauth2){
+    googleReady = true;
+    resolve();
+   }else{
+    reject(new Error("Google Identity Services unavailable."));
    }
+  };
 
-   accessToken = response.access_token;
+  script.onerror = ()=>{
+   reject(new Error(
+    "Google library could not load. Check your internet connection."
+   ));
+  };
 
-   connectBtn.disabled = true;
-   refreshBtn.disabled = false;
-   logoutBtn.disabled = false;
-
-   setStatus("Gmail connected! Loading photos...");
-   await loadPhotos();
-  },
-
-  error_callback: (error) => {
-   showError(error.message || "Google login popup failed.");
+  // If an existing script has already loaded
+  if(window.google?.accounts?.oauth2){
+   googleReady = true;
+   resolve();
   }
  });
 
- setStatus("Ready to connect Gmail.");
+ return loadingLibrary;
 }
 
-connectBtn.addEventListener("click",()=>{
- if(!tokenClient){
-  showError("Google library is still loading. Try again.");
-  return;
- }
+/* =========================
+   INITIALIZE GOOGLE LOGIN
+========================= */
 
- tokenClient.requestAccessToken({prompt:"consent"});
-});
+async function initializeGoogle(){
 
-refreshBtn.addEventListener("click",()=>{
- if(accessToken) loadPhotos();
-});
+ try{
+  setStatus("Loading Google login...");
 
-logoutBtn.addEventListener("click",()=>{
- if(accessToken){
-  google.accounts.oauth2.revoke(accessToken,()=>{
-   accessToken = null;
-   clearPhotos();
-   connectBtn.disabled = false;
-   refreshBtn.disabled = true;
-   logoutBtn.disabled = true;
-   setStatus("Gmail disconnected.");
+  await loadGoogleLibrary();
+
+  tokenClient = google.accounts.oauth2.initTokenClient({
+
+   client_id: CLIENT_ID,
+
+   scope: SCOPE,
+
+   callback: async (response)=>{
+
+    if(response.error){
+     showError(response.error);
+     return;
+    }
+
+    if(!response.access_token){
+     showError("Google did not return an access token.");
+     return;
+    }
+
+    accessToken = response.access_token;
+
+    connectBtn.disabled = true;
+    refreshBtn.disabled = false;
+    logoutBtn.disabled = false;
+
+    setStatus("Gmail connected. Loading photos...");
+
+    await loadPhotos();
+   },
+
+   error_callback:(error)=>{
+    showError(error.message || "Google login popup failed.");
+   }
   });
+
+  setStatus("Google login ready. Press Connect Gmail.");
+
+ }catch(error){
+  showError(error.message);
+  loadingLibrary = null;
+  googleReady = false;
+ }
+}
+
+/* =========================
+   CONNECT BUTTON
+========================= */
+
+connectBtn.addEventListener("click",async()=>{
+
+ try{
+  connectBtn.disabled = true;
+
+  await initializeGoogle();
+
+  if(!tokenClient){
+   connectBtn.disabled = false;
+   return;
+  }
+
+  setStatus("Opening Google account selection...");
+
+  tokenClient.requestAccessToken({
+   prompt:"select_account"
+  });
+
+ }catch(error){
+  connectBtn.disabled = false;
+  showError(error.message);
  }
 });
 
-function clearPhotos(){
- photoURLs.forEach(url=>URL.revokeObjectURL(url));
- photoURLs = [];
- gallery.innerHTML = "";
-}
+/* =========================
+   GMAIL API REQUEST
+========================= */
 
 async function apiGet(url){
+
  const response = await fetch(url,{
   headers:{
    Authorization:"Bearer "+accessToken
@@ -180,18 +271,30 @@ async function apiGet(url){
  });
 
  if(!response.ok){
-  const error = await response.json().catch(()=>({}));
+
+  const errorData = await response.json().catch(()=>({}));
+
   throw new Error(
-   error.error?.message || "Gmail API error: "+response.status
+   errorData.error?.message ||
+   "Gmail API error: "+response.status
   );
  }
 
  return response.json();
 }
 
+/* =========================
+   BASE64 DECODER
+========================= */
+
 function decodeBase64(data){
- const normalized = data.replace(/-/g,"+").replace(/_/g,"/");
+
+ const normalized = data
+  .replace(/-/g,"+")
+  .replace(/_/g,"/");
+
  const binary = atob(normalized);
+
  const bytes = new Uint8Array(binary.length);
 
  for(let i=0;i<binary.length;i++){
@@ -201,13 +304,42 @@ function decodeBase64(data){
  return bytes;
 }
 
+/* =========================
+   FIND IMAGE PARTS
+========================= */
+
+function findImages(part,result=[]){
+
+ if(!part) return result;
+
+ if(part.mimeType &&
+    part.mimeType.toLowerCase().startsWith("image/")){
+  result.push(part);
+ }
+
+ if(part.parts){
+  part.parts.forEach(child=>{
+   findImages(child,result);
+  });
+ }
+
+ return result;
+}
+
+/* =========================
+   GET IMAGE DATA
+========================= */
+
 async function getImageBlob(part,messageId){
+
  let data = part.body?.data;
 
  if(part.body?.attachmentId){
+
   const attachment = await apiGet(
    "https://gmail.googleapis.com/gmail/v1/users/me/messages/"
-   +messageId+"/attachments/"+part.body.attachmentId
+   +messageId+"/attachments/"
+   +part.body.attachmentId
   );
 
   data = attachment.data;
@@ -221,26 +353,73 @@ async function getImageBlob(part,messageId){
  );
 }
 
-function getImageParts(part,result=[]){
- if(part.mimeType?.startsWith("image/")){
-  result.push(part);
- }
+/* =========================
+   CLEAR GALLERY
+========================= */
 
- if(part.parts){
-  part.parts.forEach(child=>getImageParts(child,result));
- }
+function clearGallery(){
 
- return result;
+ photoURLs.forEach(url=>{
+  URL.revokeObjectURL(url);
+ });
+
+ photoURLs = [];
+ gallery.innerHTML = "";
 }
 
+/* =========================
+   DISPLAY PHOTO
+========================= */
+
+function displayPhoto(blob,filename){
+
+ const url = URL.createObjectURL(blob);
+ photoURLs.push(url);
+
+ const card = document.createElement("div");
+ card.className = "photo";
+
+ const img = document.createElement("img");
+ img.src = url;
+ img.alt = filename;
+ img.loading = "lazy";
+
+ const name = document.createElement("p");
+ name.textContent = filename;
+
+ const open = document.createElement("a");
+ open.href = url;
+ open.target = "_blank";
+ open.rel = "noopener";
+ open.textContent = "Open Photo";
+
+ const download = document.createElement("a");
+ download.href = url;
+ download.download = filename;
+ download.textContent = "⬇ Save";
+
+ card.appendChild(img);
+ card.appendChild(name);
+ card.appendChild(open);
+ card.appendChild(download);
+
+ gallery.appendChild(card);
+}
+
+/* =========================
+   LOAD GMAIL PHOTOS
+========================= */
+
 async function loadPhotos(){
+
  if(!accessToken) return;
 
  refreshBtn.disabled = true;
- clearPhotos();
+ clearGallery();
+
+ setStatus("Searching Gmail...");
 
  try{
-  setStatus("Searching Gmail for photo attachments...");
 
   const search = await apiGet(
    "https://gmail.googleapis.com/gmail/v1/users/me/messages"
@@ -252,75 +431,113 @@ async function loadPhotos(){
 
   const messages = search.messages || [];
 
-  if(messages.length===0){
-   setStatus("No photo attachments found in matching emails.");
+  if(messages.length === 0){
+   gallery.innerHTML =
+    '<div class="empty">No matching photo attachments found.</div>';
+
+   setStatus("No photo attachments found.");
    return;
   }
 
   let count = 0;
 
   for(const message of messages){
+
    const email = await apiGet(
     "https://gmail.googleapis.com/gmail/v1/users/me/messages/"
     +message.id+"?format=full"
    );
 
-   const parts = getImageParts(email.payload || {});
+   const parts = findImages(email.payload);
 
    for(const part of parts){
+
     try{
+
      const blob = await getImageBlob(part,message.id);
+
      if(!blob) continue;
 
-     const url = URL.createObjectURL(blob);
-     photoURLs.push(url);
+     const filename =
+      part.filename || "gmail-photo-"+(count+1)+".jpg";
 
-     const card = document.createElement("div");
-     card.className = "photo";
-
-     const img = document.createElement("img");
-     img.src = url;
-     img.alt = part.filename || "Gmail photo";
-     img.loading = "lazy";
-
-     const name = document.createElement("p");
-     name.textContent = part.filename || "Photo attachment";
-
-     const download = document.createElement("a");
-     download.href = url;
-     download.download = part.filename || "gmail-photo.jpg";
-     download.textContent = "⬇ Save Photo";
-
-     card.appendChild(img);
-     card.appendChild(name);
-     card.appendChild(download);
-     gallery.appendChild(card);
+     displayPhoto(blob,filename);
 
      count++;
-    }catch(photoError){
-     console.error("Photo error:",photoError);
+
+    }catch(error){
+     console.error("Attachment error:",error);
     }
    }
   }
 
-  setStatus(
-   count ? count+" photos found!" :
-   "No supported image attachments found."
-  );
+  if(count === 0){
+   gallery.innerHTML =
+    '<div class="empty">No readable image attachments found.</div>';
+  }
+
+  setStatus(count+" photo(s) found in Gmail.");
 
  }catch(error){
+
   showError(error.message);
-  if(error.message.includes("401")){
+
+  if(/401|invalid credentials/i.test(error.message)){
    accessToken = null;
    connectBtn.disabled = false;
    refreshBtn.disabled = true;
    logoutBtn.disabled = true;
   }
+
  }finally{
   refreshBtn.disabled = !accessToken;
  }
 }
+
+/* =========================
+   REFRESH PHOTOS
+========================= */
+
+refreshBtn.addEventListener("click",()=>{
+ if(accessToken){
+  loadPhotos();
+ }
+});
+
+/* =========================
+   DISCONNECT GMAIL
+========================= */
+
+logoutBtn.addEventListener("click",()=>{
+
+ if(!accessToken) return;
+
+ const oldToken = accessToken;
+
+ google.accounts.oauth2.revoke(oldToken,()=>{
+
+  accessToken = null;
+
+  clearGallery();
+
+  connectBtn.disabled = false;
+  refreshBtn.disabled = true;
+  logoutBtn.disabled = true;
+
+  setStatus("Gmail disconnected.");
+  gallery.innerHTML =
+   '<div class="empty">Connect Gmail to see your photos.</div>';
+ });
+});
+
+/* =========================
+   STARTUP
+========================= */
+
+initializeGoogle();
+
 </script>
 
 </body>
-</html>
+ </html>
+ 
